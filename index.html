@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Fair Shot: the game</title>
+<meta name="claude:search" content="A three-act 2D browser game for a class presentation on prison abolition and feminist futures. Players run a side-scrolling lap through the cycle of poverty, survival crime, jail and family separation, then act as Congress moving 1% of the defense budget into free youth clubs, then replay the run with support that breaks the cycle. Night city turning to sunrise, orange and cream palette, simple drawn characters and a synthesized hip hop beat.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17151F;--cream:#F3EEE4;--org:#E8853A;--rust:#A8431E;--slate:#4A4552;--mute:#9C95A8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f0d15;color:var(--cream);font:16px/1.5 'Public Sans',Arial,sans-serif;overflow-x:clip}
+button{font:inherit}
+button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.wrap{max-width:1280px;margin:0 auto;padding:16px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:0 0 12px}
+header h1{font:700 clamp(28px,4vw,44px)/1.05 Oswald,'Arial Narrow',sans-serif;margin:0}
+header p{margin:0;color:var(--mute);font-size:15px}
+.wrap:fullscreen{max-width:none;display:flex;flex-direction:column;justify-content:center;background:#0f0d15}
+.wrap:fullscreen header{display:none}
+.wrap:fullscreen .stage,.wrap:fullscreen .bar{width:min(100%,calc((100vh - 90px)*16/9));margin-inline:auto}
+</style>
+<div class="wrap" id="wrap">
+<header><h1>A Fair Shot: the game</h1><p>Feminist Futures · WGS 101 · Jake Tempesta</p></header>
+
+<style>
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#17151F;border-radius:14px;overflow:hidden;--s:1;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#ov,#toast{position:absolute;inset:0;pointer-events:none;font-size:max(7px,calc(16px*var(--s)));color:var(--cream)}
+#ov.light{color:var(--ink)}
+#ov button,#ov .dlg{pointer-events:auto}
+.panel{position:absolute;display:flex;flex-direction:column;gap:.8em}
+.lp{left:4em;top:0;bottom:0;width:34em;justify-content:center}
+.cp{inset:0;align-items:center;justify-content:center;text-align:center;padding:3em}
+.ey{font:600 1.15em/1.2 Oswald,'Arial Narrow',sans-serif;color:var(--org)}
+.light .ey{color:var(--rust)}
+.big{font:700 7em/.95 Oswald,'Arial Narrow',sans-serif;margin:0}
+.h{font:700 3.2em/1.05 Oswald,'Arial Narrow',sans-serif;margin:0}
+.t{font-size:1.3em;line-height:1.42;margin:0}
+.hl{color:var(--org);font-weight:600}
+.light .hl{color:var(--rust)}
+.row{display:flex;gap:.8em;flex-wrap:wrap;margin-top:.6em}
+.cp .row{justify-content:center}
+.btn{font:600 1.35em/1 Oswald,'Arial Narrow',sans-serif;background:var(--org);color:var(--ink);border:0;border-radius:.45em;padding:.7em 1.2em;cursor:pointer;min-height:44px}
+.btn:hover{filter:brightness(1.08)}
+.btn.gh{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #6E6878}
+.btn:disabled{opacity:.4;cursor:default;text-decoration:line-through;filter:none}
+.src{position:absolute;left:2.5em;right:2.5em;bottom:1.3em;font-size:.82em;color:var(--mute)}
+.light .src{color:#6E6878}
+.hint{font-size:1em;color:var(--mute)}
+.dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46em;background:rgba(23,21,31,.95);border:2px solid var(--org);border-radius:1em;padding:2em 2.2em;display:flex;flex-direction:column;gap:.7em;color:var(--cream)}
+.dlg small{font-size:1em;color:var(--mute)}
+#toast .tc{position:absolute;left:1.8em;top:13em;width:27em;background:rgba(23,21,31,.9);border-radius:.8em;padding:1em 1.2em;display:flex;flex-direction:column;gap:.3em;transition:opacity .5s,transform .5s}
+#toast .tc b{font:700 1.5em/1.1 Oswald,'Arial Narrow',sans-serif;color:var(--org)}
+#toast .tc span{font-size:1.08em;line-height:1.4}
+#toast .tc.off{opacity:0;transform:translateY(-.5em)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
+.card{background:#fff;border:2px solid #d8ccb8;border-radius:.7em;padding:.65em .8em;text-align:left;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:.1em;font-size:1em}
+.card b{font:600 1.2em/1.15 Oswald,'Arial Narrow',sans-serif;display:flex;justify-content:space-between;gap:.5em}
+.card b i{font-style:normal;color:var(--rust)}
+.card small{font-size:.92em;line-height:1.3;color:#4A4552}
+.card.done{border-color:var(--org);background:#fdeedd}
+.tally{font:700 1.8em/1.1 Oswald,'Arial Narrow',sans-serif}
+.cmp{display:flex;flex-direction:column;gap:.5em;margin-top:.3em}
+.cmp div{display:grid;grid-template-columns:9em minmax(0,1fr);align-items:center;gap:.6em;font-size:1.05em}
+.cmp i{display:block;height:1.6em;border-radius:.3em;width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.fu{opacity:0;animation:fu .6s forwards}
+@keyframes fu{from{opacity:0;transform:translateY(.6em)}to{opacity:1;transform:none}}
+.chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em 1.2em;font:600 1.35em/1.3 Oswald,'Arial Narrow',sans-serif}
+.chk span::before{content:'✓ ';color:var(--org)}
+.howto{display:flex;align-items:center;gap:.6em;font:600 1.7em/1.2 Oswald,'Arial Narrow',sans-serif;background:rgba(232,133,58,.16);border:2px solid var(--org);border-radius:.5em;padding:.5em .7em;margin-top:.3em}
+.howto b{color:var(--org)}.light .howto b{color:var(--rust)}
+.key{flex:none;background:var(--cream);color:var(--ink);border-radius:.3em;padding:.15em .7em;box-shadow:0 .2em 0 #9C95A8;font-weight:700}
+.q{font-size:1.4em;line-height:1.35;font-style:italic;margin:0}
+</style>
+<div class="stage" id="stage">
+<canvas id="cv" width="1280" height="720" aria-label="Game screen"></canvas>
+<div id="toast"></div>
+<div id="ov"></div>
+</div>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px;align-items:center}
+.bar button{background:#221f2e;color:var(--cream);border:0;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;font-size:15px}
+.bar button.on{background:var(--org);color:var(--ink);font-weight:600}
+.bar .sp{flex:1}
+.help{color:var(--mute);font-size:14px;margin:6px 0 0}
+</style>
+<nav class="bar" id="bar">
+<button data-go="title">Title</button>
+<button data-go="a1i">1 · The struggle</button>
+<button data-go="a2i">2 · The solution</button>
+<button data-go="a3i">3 · The future</button>
+<span class="sp"></span>
+<button id="skip">Skip ahead</button>
+<button id="mute">Sound: on</button>
+<button id="fs">Full screen</button>
+</nav>
+<p class="help">Jump: Space, ↑ or click/tap the game. Keys: N skips ahead, M mutes, F full screen. All graphics and music are made in code for this project.</p>
+</div>
+
+<script>
+{
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),ov=document.getElementById('ov'),toastEl=document.getElementById('toast'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
+const W=1280,H=720,GY=560,FO="Oswald,'Arial Narrow',sans-serif";
+const C={ink:'#17151F',cream:'#F3EEE4',org:'#E8853A',rust:'#A8431E',slate:'#4A4552',mute:'#9C95A8',skin:'#6e4128',skin2:'#7d4b2f'};
+const sizeObs=new ResizeObserver(()=>stage.style.setProperty('--s',stage.clientWidth/W));sizeObs.observe(stage);
+const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+
+/* ---------- helpers ---------- */
+function rng(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h);cx.fill()}
+function circle(x,y,r){cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill()}
+function txt(s,x,y,font,col,al){cx.font=font;cx.fillStyle=col;cx.textAlign=al||'left';cx.fillText(s,x,y)}
+function limb(x,y,a,len){cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+Math.sin(a)*len,y+Math.cos(a)*len);cx.stroke()}
+
+/* ---------- city layers ---------- */
+function makeLayer(seed,wid,hmin,hmax,col,win,winP,club){
+  const c=document.createElement('canvas');c.width=wid;c.height=H;const g=c.getContext('2d');const r=rng(seed);let x=0;
+  while(x<wid){const bw=Math.min(wid-x,70+r()*110),bh=hmin+r()*(hmax-hmin);g.fillStyle=col;g.fillRect(x,GY-bh,bw-6,bh);
+    for(let wy=GY-bh+16;wy<GY-24;wy+=26)for(let wx=x+10;wx<x+bw-22;wx+=20){if(r()<winP){g.fillStyle=win;g.fillRect(wx,wy,9,13)}}
+    x+=bw}
+  if(club){const cx0=Math.round(wid*.45);g.fillStyle='#E8853A';g.fillRect(cx0,GY-250,300,250);g.fillStyle='#F3EEE4';g.fillRect(cx0+20,GY-232,260,62);
+    g.fillStyle='#17151F';g.font="700 34px "+FO;g.textAlign='center';g.fillText('THE CLUB',cx0+150,GY-194);g.font="600 18px "+FO;g.fillText('FREE · AGES 13–24',cx0+150,GY-176);
+    g.fillStyle='#fff3dc';for(let i=0;i<4;i++)g.fillRect(cx0+24+i*66,GY-150,48,54);g.fillStyle='#17151F';g.fillRect(cx0+120,GY-80,60,80)}
+  return c}
+let layers=null;
+function buildLayers(){layers={night:[makeLayer(3,1800,200,400,'#221f2e','#3a3350',.3),makeLayer(7,1500,90,260,'#2b2738','#E8853A',.16)],
+  day:[makeLayer(3,1800,200,400,'#e0a676','#f6d2a6',.3),makeLayer(11,1700,90,260,'#4A4552','#F3EEE4',.28,true)]}}
+buildLayers();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(buildLayers);
+function tile(img,o){const w=img.width;let x=-(((o%w)+w)%w);for(;x<W;x+=w)cx.drawImage(img,x,0,w,H)}
+function drawBG(mode,off){
+  const g=cx.createLinearGradient(0,0,0,GY);
+  if(mode==='night'){g.addColorStop(0,'#0f0d15');g.addColorStop(1,'#2e2440')}else{g.addColorStop(0,'#ee9a52');g.addColorStop(.65,'#f7cf99');g.addColorStop(1,'#F3EEE4')}
+  cx.fillStyle=g;cx.fillRect(0,0,W,GY);
+  if(mode==='night'){cx.fillStyle='rgba(243,238,228,.85)';circle(1060,130,30);cx.fillStyle='rgba(243,238,228,.5)';const r=rng(5);for(let i=0;i<40;i++)circle(r()*W,r()*300,r()*1.6+.4)}
+  else{cx.fillStyle='rgba(255,243,220,.6)';circle(980,GY-170,150);cx.fillStyle='#fff3dc';circle(980,GY-170,104)}
+  const L=layers[mode];tile(L[0],off*.2);tile(L[1],off*.5);
+  cx.fillStyle=mode==='night'?'#121019':'#3a3542';cx.fillRect(0,GY,W,H-GY);
+  cx.fillStyle=mode==='night'?'#2b2738':'#5a5363';cx.fillRect(0,GY,W,8);
+  cx.fillStyle=mode==='night'?'#3a3350':'#cfc8bc';const dx=-(off%120);for(let x=dx;x<W;x+=120)cx.fillRect(x,GY+72,60,6);
+}
+
+/* ---------- characters ---------- */
+function person(x,y,o){
+  const s=o.s||1,run=!!o.run,ph=o.ph||0;
+  cx.save();cx.translate(x,y);cx.scale(s,s);
+  const air=o.air,sw=air?.6:run?Math.sin(ph)*.75:0;
+  if(o.pack>0){const p=o.pack;cx.fillStyle='#5b5466';rr(-14-12-p*7,-100+(air?2:0),14+p*7,38+p*6,8);cx.fillStyle='#3a3350';rr(-14-12-p*7,-80+p*2,14+p*7,4,2)}
+  cx.lineCap='round';cx.lineWidth=10;cx.strokeStyle=o.pants||'#2b2738';
+  limb(-3,-50,air?-.9:sw,50);limb(3,-50,air?.5:-sw,50);
+  cx.fillStyle=o.top;rr(-16,-102,32,58,13);
+  cx.strokeStyle=o.top;cx.lineWidth=8;limb(-2,-94,o.wave?Math.PI*.8+Math.sin(ph)*.3:-sw*.9,36);limb(2,-94,o.wave2?Math.PI*.75:sw*.9,36);
+  cx.fillStyle=o.skin||C.skin;circle(0,-118,15);
+  cx.fillStyle=o.hair||'#1a1410';
+  if(o.puff){circle(-5,-132,12);circle(6,-131,12);circle(0,-136,10)}else{cx.beginPath();cx.arc(0,-120,16.5,Math.PI*1.02,Math.PI*1.98);cx.fill();rr(-16,-124,7,22,3)}
+  cx.restore()}
+
+/* ---------- icons ---------- */
+function icon(k,x,y,s,col){
+  cx.save();cx.translate(x,y);cx.scale(s/40,s/40);cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=3.5;cx.lineCap='round';cx.lineJoin='round';
+  if(k==='MEAL'){cx.beginPath();cx.arc(3,0,15,0,7);cx.stroke();cx.beginPath();cx.arc(3,0,8,0,7);cx.stroke();cx.beginPath();cx.moveTo(-19,-14);cx.lineTo(-19,16);cx.moveTo(-23,-14);cx.lineTo(-23,-4);cx.moveTo(-15,-14);cx.lineTo(-15,-4);cx.stroke()}
+  else if(k==='COUNSELOR'){cx.beginPath();cx.roundRect?cx.roundRect(-20,-17,24,17,5):cx.rect(-20,-17,24,17);cx.stroke();cx.beginPath();cx.moveTo(-14,0);cx.lineTo(-16,7);cx.lineTo(-8,0);cx.stroke();cx.beginPath();cx.roundRect?cx.roundRect(-2,-4,22,16,5):cx.rect(-2,-4,22,16);cx.fill();}
+  else if(k==='LEAGUE'){cx.beginPath();cx.arc(0,0,17,0,7);cx.stroke();cx.beginPath();cx.moveTo(-17,0);cx.lineTo(17,0);cx.moveTo(0,-17);cx.lineTo(0,17);cx.stroke();cx.beginPath();cx.arc(-21,0,13,-.9,.9);cx.stroke();cx.beginPath();cx.arc(21,0,13,Math.PI-.9,Math.PI+.9);cx.stroke()}
+  else if(k==='STUDIO'){cx.beginPath();cx.roundRect?cx.roundRect(-7,-20,14,24,7):cx.rect(-7,-20,14,24);cx.fill();cx.beginPath();cx.arc(0,-4,12,.1,Math.PI-.1);cx.stroke();cx.beginPath();cx.moveTo(0,8);cx.lineTo(0,18);cx.moveTo(-8,18);cx.lineTo(8,18);cx.stroke()}
+  else if(k==='MENTOR'){cx.beginPath();cx.roundRect?cx.roundRect(-18,-8,36,24,4):cx.rect(-18,-8,36,24);cx.stroke();cx.beginPath();cx.moveTo(-7,-8);cx.lineTo(-7,-15);cx.lineTo(7,-15);cx.lineTo(7,-8);cx.moveTo(-18,2);cx.lineTo(18,2);cx.stroke()}
+  else if(k==='CHILDCARE'){cx.beginPath();cx.moveTo(0,16);cx.bezierCurveTo(-26,-2,-14,-22,0,-8);cx.bezierCurveTo(14,-22,26,-2,0,16);cx.fill()}
+  cx.restore()}
+const PICK={MEAL:'Free meal',COUNSELOR:'Counselor',LEAGUE:'League',STUDIO:'Studio',MENTOR:'Mentor',CHILDCARE:'Childcare'};
+
+/* ---------- audio: original synthesized boom-bap ---------- */
+let AC=null,MG=null,NB=null,muted=false,style=null,seqT=0,step=0,barN=0,extra=false;
+function ainit(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=muted?0:.5;MG.connect(AC.destination);
+  NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;seqT=AC.currentTime+.1;setInterval(sched,25)}catch(e){AC=null}}
+function env(g,t,a,pk,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
+function tone(type,f,t,dur,vol,f2){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,.006,vol,dur);o.connect(g);g.connect(MG);o.start(t);o.stop(t+dur+.05)}
+function noise(t,dur,vol,hp){const s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();env(g,t,.002,vol,dur);s.connect(f);f.connect(g);g.connect(MG);s.start(t);s.stop(t+dur+.05)}
+const STY={
+  dark:{bpm:80,k:[0,7,10],s:[4,12],h:[0,2,4,6,8,10,12,14],root:[55,43.65,49,41.2],ch:[[220,261.63,329.63],[174.61,220,261.63],[196,233.08,293.66],[164.81,207.65,246.94]],v:.8},
+  calm:{bpm:84,k:[0,10],s:[],h:[4,12],root:[65.41,55],ch:[[261.63,329.63,392],[220,261.63,329.63]],v:.5},
+  bright:{bpm:92,k:[0,3,8,10],s:[4,12],h:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],root:[65.41,55,43.65,49],ch:[[261.63,329.63,392],[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66]],v:.9}};
+function sched(){if(!AC||!style)return;const S=STY[style],sp=60/S.bpm/4;if(seqT<AC.currentTime)seqT=AC.currentTime+.05;
+  while(seqT<AC.currentTime+.12){const st=step%16,ci=barN%S.root.length;
+    if(S.k.includes(st))tone('sine',150,seqT,.3,.9*S.v,42);
+    if(S.s.includes(st))noise(seqT,.17,.32*S.v,1400);
+    if(S.h.includes(st))noise(seqT,.035,(st%2?.05:.11)*S.v,7000);
+    if(st===0){tone('triangle',S.root[ci],seqT,sp*14,.38*S.v);S.ch[ci].forEach(f=>tone('sine',f,seqT,sp*15,.045*S.v))}
+    if(extra&&style==='bright'&&st%4===2){const sc=[523.25,587.33,659.25,783.99,880];tone('triangle',sc[(step*7+barN)%5],seqT,.16,.05)}
+    seqT+=sp;step++;if(step%16===0)barN++}}
+function setStyle(s){if(style!==s){style=s;step=0;barN=0}}
+function sfx(k){if(!AC)return;const n=AC.currentTime;
+  if(k==='jump')tone('square',420,n,.09,.04,820);
+  else if(k==='hit'){tone('sine',130,n,.25,.5,50);noise(n,.12,.2,300)}
+  else if(k==='pick'){tone('sine',880,n,.14,.14);tone('sine',1318.5,n+.07,.2,.12)}
+  else if(k==='siren'){for(let i=0;i<16;i++)tone('sawtooth',i%2?640:850,n+i*.25,.24,.035)}
+  else if(k==='slam'){tone('sine',90,n,.5,.7,40);noise(n,.3,.3,200)}}
+document.addEventListener('pointerdown',ainit);document.addEventListener('keydown',ainit);
+
+/* ---------- overlay + toast ---------- */
+let toastT=0;
+function showOv(html,cls){ov.className=cls||'';ov.innerHTML=html}
+function toast(title,text){toastEl.innerHTML=`<div class="tc"><b>${title}</b><span>${text}</span></div>`;toastT=7}
+
+/* ---------- runner ---------- */
+const BILLS=['Rent due','Low wage','Late fee','No savings','Bus fare','Light bill'],RECORD=['Record','Court fees','Fines','Probation'],DOORS=['Not hiring','Record? No','Denied','No housing'];
+let R=null;
+function PH(){return R.act===1?PH1:PH3}
+function startRun(act){R={act,d:0,speed:act===1?360:400,obs:[],picks:[],next:520,nextPick:500,ph:-1,phStart:0,paused:false,
+  P:{y:GY,vy:0,on:true,w:act===1?.5:1.5,anim:0},support:0,kid:act===1?{x:170}:null,kidGone:false,jail:0,shake:0,flash:0,fl:[],redo:0,exit:false,mom:null,exitT:0,obsKinds:null,pickKinds:null};
+  nextPhase()}
+function nextPhase(){R.ph++;R.phStart=R.d;const p=PH()[R.ph];if(p)p.on()}
+const PH1=[
+  {len:2300,ring:0,on(){toast('1 · Poverty','Low wages and no family wealth. 1 in 5 Black women lives in poverty. The bills keep coming: jump them.');R.obsKinds=BILLS}},
+  {len:0,ring:1,on(){choice1(false)}},
+  {len:1500,ring:2,on(){R.paused=true;R.jail=.0001;R.obs=[];R.obsKinds=null;sfx('siren');setTimeout(()=>sfx('slam'),500);toast('3 · Arrest + jail','One month behind bars for less than $20 of groceries. A record follows her.')}},
+  {len:1700,ring:3,on(){R.kidGone=true;R.fl.push({x:R.kid.x,y:GY-120,s:'Maya → relatives',t:2.5});toast('4 · Family split','58% of women in prison are moms. Her daughter Maya goes to live with relatives.')}},
+  {len:2000,ring:4,on(){R.obsKinds=DOORS;toast('5 · Out, worse off','She has a record now. 43.6% of formerly jailed Black women are jobless. Every door is closed.')}},
+  {len:0,ring:4,on(){R.paused=true;setTimeout(()=>go('a1end'),600)}}];
+const PH3=[
+  {len:1800,ring:-1,on(){toast('Same city. Same rent.','But now there’s a free club on the block. Grab the orange support. It lightens the load.');R.obsKinds=BILLS;R.pickKinds=['MEAL','COUNSELOR','LEAGUE']}},
+  {len:0,ring:0,on(){choice3()}},
+  {len:1500,ring:1,on(){toast('Counselor','Her mom’s record still hurts. Now she talks it through instead of carrying it alone. (Becoming a Man, Chicago: counseling + sports cut violent-crime arrests about 50%.)');R.pickKinds=['COUNSELOR','MEAL']}},
+  {len:1500,ring:2,on(){toast('League practice','Teams, coaches and a reason to show up after school. Grab the basketballs.');R.pickKinds=['LEAGUE']}},
+  {len:1500,ring:3,on(){extra=true;toast('Music studio','She records a track about her mom. Social workers already use hip hop to help young people open up.');R.pickKinds=['STUDIO','CHILDCARE']}},
+  {len:1500,ring:4,on(){toast('Mentor + paid job','Homework help and a paid summer job. (One Summer Plus, Chicago: paid summer jobs cut violent-crime arrests 43%.)');R.pickKinds=['MENTOR']}},
+  {len:0,ring:5,on(){R.obsKinds=null;R.pickKinds=null;R.exit=true;R.mom={x:W+380};toast('Out of the cycle','No cage. No impossible choice. And someone is waiting for her.')}}];
+function choice1(second){R.paused=true;
+  showOv(`<div class="dlg"><div class="ey">2 · Survival crime</div><div class="h">Feed your kid, or follow the rules?</div>
+  <p class="t">${second?'Next day. The fridge is still empty and payday is still days away.':'Maya hasn’t eaten since yesterday. You have $0 until Friday.'} You’re standing in a grocery store.</p>
+  <div class="row"><button class="btn" data-c="take">Take $20 of groceries</button><button class="btn gh" data-c="home" ${second?'disabled':''}>Go home with nothing</button></div>
+  ${second?'<small>There was never a real choice.</small>':''}</div>`)}
+function choice3(){R.paused=true;
+  showOv(`<div class="dlg"><div class="ey">Same moment, new future</div><div class="h">Maya is hungry after school</div>
+  <p class="t">She hasn’t eaten since lunch and has $0 until Friday. But the club serves free dinner every night.</p>
+  <div class="row"><button class="btn" data-c="club">Eat free at the club</button><button class="btn gh" disabled>Take $20 of groceries</button></div>
+  <small>No one has to choose between hungry and honest.</small></div>`)}
+function jump(){if(!R||R.paused||R.exit&&R.speed<=0)return;if(R.P.on){R.P.vy=-990*(1-.085*R.P.w);R.P.on=false;sfx('jump')}}
+
+function updRun(dt){
+  const P=R.P;
+  if(R.jail>0){R.jail+=dt;if(R.jail>4.6){R.jail=0;R.paused=false;P.w=Math.min(5,P.w+1.2);R.obsKinds=RECORD}}
+  R.shake=Math.max(0,R.shake-dt*3);R.flash=Math.max(0,R.flash-dt*2.5);
+  for(const f of R.fl){f.t-=dt;f.y-=30*dt}R.fl=R.fl.filter(f=>f.t>0);
+  if(R.paused)return;
+  if(R.exit&&R.mom&&R.mom.x<420){R.speed=Math.max(0,R.speed-520*dt);if(R.speed===0){R.exitT+=dt;if(R.exitT>1.6&&scene==='a3'){go('end');return}}}
+  const v=R.speed*dt;R.d+=v;P.anim+=dt*(R.speed/40);
+  P.vy+=2600*dt;P.y+=P.vy*dt;if(P.y>=GY){P.y=GY;P.vy=0;P.on=true}
+  if(R.obsKinds&&R.d>=R.next){const k=R.obsKinds,door=k===DOORS,label=k[Math.floor(Math.random()*k.length)];cx.font='600 17px '+FO;
+    R.obs.push({x:W+40,w:door?96:Math.max(78,cx.measureText(label.toUpperCase()).width+26),h:door?96:44+Math.random()*20,label:label.toUpperCase(),door,hit:false});
+    R.next=R.d+(R.act===1?(door?520:400)+Math.random()*380:560+Math.random()*460)}
+  if(R.pickKinds&&R.d>=R.nextPick){const k=R.pickKinds[Math.floor(Math.random()*R.pickKinds.length)];R.picks.push({x:W+40,y:GY-70-Math.random()*130,k,got:false});R.nextPick=R.d+300+Math.random()*320}
+  for(const o of R.obs){o.x-=v;if(!o.hit&&265>o.x+6&&235<o.x+o.w-6&&P.y>GY-o.h+6){o.hit=true;P.w=Math.min(5,P.w+(R.act===1?.5:.35));R.shake=1;R.flash=1;sfx('hit');R.fl.push({x:250,y:P.y-150,s:'+ weight',t:1.2})}}
+  for(const p of R.picks){p.x-=v;if(!p.got&&Math.abs(p.x-250)<44&&Math.abs(p.y-(P.y-70))<70){p.got=true;P.w=Math.max(0,P.w-.6);R.support=Math.min(10,R.support+1);sfx('pick');R.fl.push({x:p.x,y:p.y-30,s:'+ '+PICK[p.k],t:1.3})}}
+  R.obs=R.obs.filter(o=>o.x>-150);R.picks=R.picks.filter(p=>p.x>-80&&!p.got);
+  if(R.kid&&R.kidGone)R.kid.x-=v;
+  if(R.mom)R.mom.x-=v;
+  if(R.redo&&R.d>=R.redo){R.redo=0;choice1(true)}
+  const p=PH()[R.ph];if(p&&p.len>0&&R.d-R.phStart>=p.len)nextPhase();
+}
+function drawRun(){
+  const day=R.act===3,P=R.P;
+  cx.save();if(R.shake>0)cx.translate((Math.random()-.5)*12*R.shake,(Math.random()-.5)*8*R.shake);
+  drawBG(day?'day':'night',R.d);
+  for(const o of R.obs){cx.globalAlpha=o.hit?.55:1;
+    if(o.door){cx.fillStyle='#2b2738';rr(o.x,GY-o.h,o.w,o.h,6);cx.fillStyle=C.cream;rr(o.x+6,GY-o.h+10,o.w-12,26,4);txt(o.label,o.x+o.w/2,GY-o.h+29,'600 14px '+FO,C.rust,'center');cx.fillStyle=C.org;circle(o.x+o.w-18,GY-o.h/2+16,4)}
+    else{cx.fillStyle=C.ink;rr(o.x-2,GY-o.h-2,o.w+4,o.h+4,8);cx.fillStyle=C.cream;rr(o.x,GY-o.h,o.w,o.h,6);txt(o.label,o.x+o.w/2,GY-o.h/2+6,'600 17px '+FO,C.rust,'center')}
+    cx.globalAlpha=1}
+  for(const p of R.picks){const bob=Math.sin(t*4+p.x*.02)*5;cx.fillStyle='rgba(232,133,58,.3)';circle(p.x,p.y+bob,34);cx.fillStyle=C.cream;circle(p.x,p.y+bob,25);cx.lineWidth=3;cx.strokeStyle=C.org;cx.beginPath();cx.arc(p.x,p.y+bob,25,0,7);cx.stroke();icon(p.k,p.x,p.y+bob,30,C.ink);txt(PICK[p.k],p.x,p.y+bob-40,'600 16px '+FO,C.ink,'center')}
+  if(R.kid&&R.kid.x>-60){person(R.kid.x,GY,{s:.62,run:!R.kidGone&&!R.paused,ph:P.anim+1,top:C.org,puff:true,skin:C.skin2});if(R.kidGone)txt('Maya',R.kid.x,GY-100,'600 16px '+FO,C.cream,'center')}
+  if(R.mom){person(R.mom.x,GY,{top:C.rust,wave:true,ph:t*6,skin:C.skin});txt('Mom',R.mom.x,GY-150,'600 18px '+FO,C.ink,'center')}
+  const stopped=R.paused||R.speed<=0;
+  person(250,P.y,{top:day?C.org:C.rust,puff:day,run:!stopped,air:!P.on,ph:P.anim,pack:P.w,wave2:R.exit&&R.speed<=0,skin:day?C.skin2:C.skin});
+  for(const f of R.fl){cx.globalAlpha=Math.min(1,f.t);txt(f.s,f.x,f.y,'700 22px '+FO,day?C.rust:C.org,'center');cx.globalAlpha=1}
+  if(R.flash>0){cx.fillStyle=`rgba(168,67,30,${R.flash*.25})`;cx.fillRect(0,0,W,H)}
+  if(R.jail>0)drawJail(R.jail);
+  cx.restore();
+  hud();
+  if(!R.paused&&!(R.exit&&R.speed<=0)){const a=.65+.35*Math.sin(t*5),label='PRESS SPACE OR TAP TO JUMP';cx.font='700 30px '+FO;const w=cx.measureText(label).width+60;
+    cx.globalAlpha=a;cx.fillStyle=C.org;rr(W/2-w/2,640,w,52,26);txt(label,W/2,677,'700 30px '+FO,C.ink,'center');cx.globalAlpha=1}
+}
+function drawJail(p){
+  if(p<3.9){cx.fillStyle=Math.floor(p*4)%2?'rgba(200,40,40,.18)':'rgba(40,80,220,.18)';cx.fillRect(0,0,W,H)}
+  let off=p<.6?(p/.6-1)*H:p>3.9?-Math.min(1,(p-3.9)/.6)*H:0;
+  cx.save();cx.translate(0,off);cx.fillStyle='rgba(15,13,21,.55)';cx.fillRect(0,0,W,H);
+  for(let x=30;x<W;x+=80){cx.fillStyle='#2b2738';cx.fillRect(x,0,16,H);cx.fillStyle='#4A4552';cx.fillRect(x+3,0,4,H)}
+  cx.fillStyle='#2b2738';cx.fillRect(0,130,W,18);cx.fillRect(0,600,W,18);
+  const day=Math.min(30,Math.floor(p/3.4*30)+1);
+  cx.fillStyle='rgba(15,13,21,.85)';rr(W/2-230,250,460,170,16);
+  txt('Day '+day+' of 30',W/2,330,'700 64px '+FO,C.org,'center');txt('for less than $20 of groceries',W/2,380,'400 24px Public Sans, Arial, sans-serif',C.cream,'center');
+  cx.restore()}
+function hud(){
+  const day=R.act===3,names=day?['Free meal','Counselor','League','Studio','Mentor']:['Poverty','Survival crime','Arrest + jail','Family split','Out, worse off'];
+  const ph=PH()[R.ph],ring=ph?ph.ring:-1;
+  cx.font='600 17px '+FO;const ws=names.map(n=>cx.measureText(n.toUpperCase()).width+32),gap=30,exitW=day?cx.measureText('OUT OF THE CYCLE').width+32:0;
+  let total=ws.reduce((a,b)=>a+b,0)+gap*(names.length-1)+(day?gap+exitW:0),x=(W-total)/2;const y=20,xs=[];
+  names.forEach((n,i)=>{const on=i===ring,past=i<ring;
+    cx.fillStyle=on?C.org:past?(day?'#f7e3c8':'#3a3350'):(day?'rgba(255,255,255,.45)':'rgba(34,31,46,.8)');rr(x,y,ws[i],36,18);
+    txt(n.toUpperCase(),x+ws[i]/2,y+24,'600 17px '+FO,on?C.ink:day?C.ink:past?C.cream:C.mute,'center');
+    if(i<names.length-1||day){cx.strokeStyle=day?C.ink:C.mute;cx.lineWidth=2.5;cx.beginPath();cx.moveTo(x+ws[i]+6,y+18);cx.lineTo(x+ws[i]+gap-6,y+18);cx.lineTo(x+ws[i]+gap-12,y+12);cx.moveTo(x+ws[i]+gap-6,y+18);cx.lineTo(x+ws[i]+gap-12,y+24);cx.stroke()}
+    xs.push(x);x+=ws[i]+gap});
+  if(day){const on=ring===5;cx.fillStyle=on?C.org:'rgba(255,255,255,.45)';rr(x,y,exitW,36,18);txt('OUT OF THE CYCLE',x+exitW/2,y+24,'600 17px '+FO,C.ink,'center')}
+  else{const x0=xs[0]+ws[0]/2,x1=xs[4]+ws[4]/2;cx.strokeStyle=ring===4?C.org:C.slate;cx.lineWidth=3;cx.beginPath();cx.moveTo(x1,y+40);cx.quadraticCurveTo((x0+x1)/2,y+96,x0,y+42);cx.stroke();
+    cx.beginPath();cx.moveTo(x0,y+42);cx.lineTo(x0+4,y+56);cx.moveTo(x0,y+42);cx.lineTo(x0+13,y+48);cx.stroke();txt('then it repeats',(x0+x1)/2,y+88,'600 16px '+FO,ring===4?C.org:C.mute,'center')}
+  const ink=day?C.ink:C.cream;
+  txt((day?'Weight Maya carries':'Weight Dana carries'),28,132,'600 17px '+FO,ink);
+  cx.fillStyle=day?'rgba(23,21,31,.15)':'#2b2738';rr(28,140,220,14,7);cx.fillStyle=C.rust;rr(28,140,Math.max(8,220*R.P.w/5),14,7);
+  if(day){txt('Support',28,150+28,'600 17px '+FO,ink);cx.fillStyle='rgba(23,21,31,.15)';rr(28,186,220,14,7);cx.fillStyle=C.org;rr(28,186,Math.max(8,220*R.support/10),14,7)}
+}
+
+/* ---------- act 2 ---------- */
+let f2=0,holding=false,coins=[],budDone=false,built=new Set(),mathT=0;
+const ROOMS=[
+  {k:'MEAL',n:'Free meals',c:.4,d:'Dinner for 500 members'},
+  {k:'COUNSELOR',n:'Counselors',c:.5,d:'Six counselors to talk to'},
+  {k:'LEAGUE',n:'Basketball leagues',c:.3,d:'Teams, coaches, a reason to show up'},
+  {k:'STUDIO',n:'Music studio',c:.2,d:'Record and tell your own story'},
+  {k:'MENTOR',n:'Mentors + paid jobs',c:.4,d:'Internships, homework help, GED'},
+  {k:'CHILDCARE',n:'Childcare + building',c:.2,d:'So young moms can come too'}];
+function drawBudget(dt){
+  cx.fillStyle=C.cream;cx.fillRect(0,0,W,H);
+  const X=100,BW=1080;
+  txt('Defense budget, 2026',X,262,'700 30px '+FO,C.ink);txt('$'+(839-8.39*f2).toFixed(1)+'B',X+BW,262,'700 30px '+FO,C.ink,'right');
+  cx.fillStyle=C.slate;rr(X,280,BW,96,10);const sl=BW*.01*f2;if(sl>0){cx.fillStyle=C.org;cx.fillRect(X+BW-sl,280,sl,96)}
+  txt('Free youth clubs',X,470,'700 30px '+FO,C.ink);txt('$'+(8.39*f2).toFixed(1)+'B',X+BW,470,'700 30px '+FO,C.rust,'right');
+  cx.strokeStyle=C.org;cx.lineWidth=3;cx.setLineDash([10,8]);cx.beginPath();cx.roundRect?cx.roundRect(X,488,BW,96,10):cx.rect(X,488,BW,96);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle=C.org;rr(X,488,Math.max(0,BW*f2),96,10);
+  if(f2>0){cx.strokeStyle=C.rust;cx.lineWidth=2.5;cx.beginPath();cx.moveTo(X+BW-4,382);cx.lineTo(X+BW-60,420);cx.stroke();txt('1% looks like this',X+BW-66,428,'600 20px '+FO,C.rust,'right')}
+  if(holding&&f2<1&&Math.random()<.6)coins.push({p:0,x0:X+BW-sl/2,y0:330,x1:X+BW*f2,y1:536});
+  for(const c of coins){c.p+=dt*1.6;const q=Math.min(1,c.p),x=c.x0+(c.x1-c.x0)*q,y=c.y0+(c.y1-c.y0)*q-Math.sin(q*Math.PI)*120;cx.fillStyle=C.org;circle(x,y,11);txt('$',x,y+6,'700 15px '+FO,C.ink,'center')}
+  coins=coins.filter(c=>c.p<1)}
+function drawClub(){
+  cx.fillStyle=C.cream;cx.fillRect(0,0,W,H);cx.fillStyle='#e3d7c3';cx.fillRect(0,600,W,120);
+  const X=620,Y=180,RW=184,RH=196;
+  cx.fillStyle=C.org;rr(X-14,Y-86,RW*3+36,66,10);txt('THE CLUB · FREE · AGES 13–24',X-14+(RW*3+36)/2,Y-42,'700 30px '+FO,C.ink,'center');
+  cx.fillStyle='#d9ccb6';rr(X-14,Y-14,RW*3+36,RH*2+34,8);
+  ROOMS.forEach((r,i)=>{const rx=X+(i%3)*(RW+4),ry=Y+Math.floor(i/3)*(RH+6);
+    if(built.has(r.k)){cx.fillStyle='#fff8ec';rr(rx,ry,RW,RH,6);cx.fillStyle='rgba(232,133,58,.18)';circle(rx+RW/2,ry+80,48);icon(r.k,rx+RW/2,ry+80,62,C.rust);
+      txt(r.n,rx+RW/2,ry+152,'600 19px '+FO,C.ink,'center');txt('$'+r.c.toFixed(1)+'M',rx+RW/2,ry+178,'600 18px '+FO,C.rust,'center')}
+    else{cx.fillStyle='#cdbfa6';rr(rx,ry,RW,RH,6);cx.strokeStyle='#a99a82';cx.lineWidth=2;cx.setLineDash([8,6]);cx.strokeRect(rx+8,ry+8,RW-16,RH-16);cx.setLineDash([]);txt('?',rx+RW/2,ry+RH/2+16,'700 44px '+FO,'#a99a82','center')}});
+}
+function drawMath(dt){
+  cx.fillStyle=C.cream;cx.fillRect(0,0,W,H);
+  const n=Math.min(4200,Math.floor(Math.max(0,mathT-.3)/2.4*4200));
+  txt(n.toLocaleString('en-US')+' clubs',80,120,'700 60px '+FO,C.ink);txt('Each dot is one club serving 500 young people',80,156,'400 20px Public Sans, Arial, sans-serif',C.slate);
+  const cols=70;for(let i=0;i<4200;i++){const c=i%cols,r=Math.floor(i/cols);cx.fillStyle=i<n?C.org:'#ddd2bf';cx.fillRect(80+c*8.4,190+r*7.6,6,5.6)}
+  const el=document.getElementById('cnt');if(el)el.textContent=n.toLocaleString('en-US')}
+
+/* ---------- scenes ---------- */
+let scene='title',t=0,last=0;
+const ORDER=['title','a1i','a1','a1end','a2i','a2b','a2c','a2m','a3i','a3','end'];
+const NAVMAP={title:'title',a1i:'a1i',a1:'a1i',a1end:'a1i',a2i:'a2i',a2b:'a2i',a2c:'a2i',a2m:'a2i',a3i:'a3i',a3:'a3i',end:'a3i'};
+function go(s){scene=s;toastEl.innerHTML='';toastT=0;holding=false;
+  if(s!=='a1'&&s!=='a3')R=null;
+  if(s==='title'){setStyle('dark');showOv(`<div class="panel lp"><div class="ey">Feminist Futures · WGS 101</div><h2 class="big">A Fair Shot</h2>
+    <p class="t">A three-act game. Live the cycle of poverty and prison, change the rules, then run it back with a fair shot.</p>
+    <div class="row"><button class="btn" data-go="a1i">Start</button></div><div class="howto"><span class="key">Space</span><span>or tap the screen to <b>jump</b>. This is a game: you play it.</span></div><p class="hint" style="font-size:1.15em">Turn your sound on.</p></div>`)}
+  else if(s==='a1i'){setStyle('dark');showOv(`<div class="panel lp"><div class="ey">Act 1 · The struggle</div><h2 class="h">Run the lap she was handed</h2>
+    <p class="t">You are Dana, a Black mom raising her daughter Maya on low wages. Slavery ended on paper, but families like hers started freedom with no land, no savings and double the work. That gap never closed.</p>
+    <p class="t"><span class="hl">21.2% of Black women live in poverty</span>, more than twice the rate of white women and white men. Racism, sexism and class work together.</p>
+    <div class="howto"><span class="key">Space</span><span>or tap the screen to <b>jump</b>. This is a game: you play it.</span></div><div class="row"><button class="btn" data-go="a1">Start running</button></div></div>
+    <div class="src">Sources: NWLC analysis of Census data (2024) · Combahee River Collective (1977) · Dillon, “Possessed by Death” (2012)</div>`)}
+  else if(s==='a1'){setStyle('dark');showOv('');startRun(1)}
+  else if(s==='a1end'){setStyle('dark');showOv(`<div class="panel lp"><div class="ey">End of act 1</div><h2 class="h">Then it repeats</h2>
+    <p class="t">Out of jail, out of work, back to poverty. Kids of jailed mothers get arrested earlier and more often, so Maya is next in line for the same lap.</p>
+    <p class="t"><span class="hl">This game was rigged. No jump was high enough.</span> Dillon calls it the carceral state: money for the cell, not for the food that would have kept her out.</p>
+    <div class="row"><button class="btn" data-go="a2i">Change the rules</button></div></div>
+    <div class="src">Sources: Vera Institute of Justice · Prison Policy Initiative (2018) · Scholars Strategy Network · Dillon (2012)</div>`)}
+  else if(s==='a2i'){setStyle('calm');showOv(`<div class="panel lp"><div class="ey">Act 2 · The solution</div><h2 class="h">Change the rules</h2>
+    <p class="t">Abolition feminism says build care so cages become less needed. Pay for support before a crisis, not a cell after it.</p>
+    <p class="t">You’re Congress now. <span class="hl">Move 1% of the military budget</span> into free clubs for young people ages 13 to 24.</p>
+    <div class="row"><button class="btn" data-go="a2b">Open the budget</button></div></div>`,'light')}
+  else if(s==='a2b'){setStyle('calm');f2=0;budDone=false;coins=[];showOv(`<div class="panel" style="left:4em;top:2.6em;right:4em"><div class="ey">Act 2 · Pay for it</div><h2 class="h">Move 1% of the military budget</h2>
+    <p class="t">Hold the button (or hold Space). Watch how small 1% looks.</p></div>
+    <div class="panel" style="left:0;right:0;bottom:2.4em;align-items:center" id="bctl"><button class="btn" data-hold="1" style="font-size:1.6em;padding:.7em 1.6em">Hold to move money</button></div>
+    <div class="src" style="text-align:right">Source: Congressional Research Service, FY2026 DoD Appropriations (about $839B)</div>`,'light')}
+  else if(s==='a2c'){setStyle('calm');built=new Set();showOv(`<div class="panel" style="left:3em;top:0;bottom:0;width:33em;justify-content:center"><div class="ey">Act 2 · Build one club</div><h2 class="h">Pick every room</h2>
+    <div class="cards">${ROOMS.map(r=>`<button class="card" data-room="${r.k}"><b>${r.n}<i>$${r.c.toFixed(1)}M</i></b><small>${r.d}</small></button>`).join('')}</div>
+    <div class="tally" id="tally">$0.0M of $2.0M a year</div><div id="cdone" class="row" hidden><button class="btn" data-go="a2m">Scale it up</button></div></div>
+    <div class="src" style="text-align:right">The club budget is a made-up example.</div>`,'light')}
+  else if(s==='a2m'){setStyle('calm');mathT=0;showOv(`<div class="panel" style="left:45em;right:3em;top:0;bottom:0;justify-content:center">
+    <div class="ey">Act 2 · Scale it up</div><h2 class="h"><span id="cnt">0</span> clubs</h2>
+    <p class="t fu" style="animation-delay:.6s">$8.4B ÷ $2.0M per club = <b>4,200 clubs</b></p>
+    <p class="t fu" style="animation-delay:1.6s">4,200 × 500 members = <b>2.1 million young people</b></p>
+    <div class="cmp fu" style="animation-delay:2.6s"><div><span>Club: $4K a year</span><i id="b1" style="background:var(--org)"></i></div><div><span>Prison: $33K a year</span><i id="b2" style="background:var(--slate)"></i></div></div>
+    <p class="t fu" style="animation-delay:3.4s"><span class="hl">Support is cheaper than a cell.</span> First step: a 50-club pilot in the hardest-hit cities, about $100M.</p>
+    <div class="row fu" style="animation-delay:3.8s"><button class="btn" data-go="a3i">Run it back, with a fair shot</button></div></div>
+    <div class="src">Sources: CRS (FY2026) · Vera Institute, “The Price of Prisons” · pilot cost is a made-up example</div>`,'light');
+    setTimeout(()=>{const a=document.getElementById('b1'),b=document.getElementById('b2');if(a){a.style.width=(4/33*100)+'%';b.style.width='100%'}},2700)}
+  else if(s==='a3i'){setStyle('bright');showOv(`<div class="panel lp"><div class="ey">Act 3 · The feminist future</div><h2 class="h">Run it back, with a fair shot</h2>
+    <p class="t">Maya is 17 now. Same city, same rent, same bills. One thing changed: a free club for ages 13 to 24 on her block.</p>
+    <p class="t">Young Black women and neighbors designed it. Local groups run it. Congress pays for it. <span class="hl">Grab the orange support. It lightens the load.</span></p>
+    <div class="howto"><span class="key">Space</span><span>or tap the screen to <b>jump</b>. This is a game: you play it.</span></div><div class="row"><button class="btn" data-go="a3">Start running</button></div></div>`,'light')}
+  else if(s==='a3'){setStyle('bright');extra=false;showOv('');startRun(3)}
+  else if(s==='end'){setStyle('bright');extra=true;showOv(`<div class="panel lp"><div class="ey">The feminist future</div><h2 class="big" style="font-size:5.4em">A fair shot</h2>
+    <div class="chk"><span>Diploma or GED</span><span>Paid job by 24</span><span>No arrest record</span><span>Family together</span></div>
+    <p class="t">Slavery became sharecropping. Sharecropping became poverty. Poverty became prison. <span class="hl">Support breaks the cycle.</span></p>
+    <p class="q">What would a fair shot have changed for the woman with $20 of groceries?</p>
+    <div class="row"><button class="btn" data-go="a1i">Play again</button><button class="btn gh" data-go="title">Title</button></div></div>
+    <div class="src">Stats: The Sentencing Project · Vera Institute · Prison Policy Initiative · NWLC · University of Chicago Crime Lab · Heller, Science (2014) · CRS. Club budget and pilot cost are made-up examples.</div>`,'light')}
+  document.querySelectorAll('#bar [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===NAVMAP[s]))}
+
+/* ---------- input ---------- */
+ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.go){go(b.dataset.go);return}
+  if(b.dataset.c&&R){const c=b.dataset.c;showOv('');R.paused=false;
+    if(c==='take')nextPhase();
+    else if(c==='home'){R.P.w=Math.min(5,R.P.w+1);R.redo=R.d+900;toast('She goes home','Maya goes to bed hungry. Tomorrow, the same choice.')}
+    else if(c==='club'){R.P.w=Math.max(0,R.P.w-1.5);R.support=Math.min(10,R.support+2);sfx('pick');R.fl.push({x:250,y:GY-170,s:'+ Free dinner',t:1.6});nextPhase()}
+    return}
+  if(b.dataset.room){built.add(b.dataset.room);b.classList.add('done');sfx('pick');
+    const sum=ROOMS.filter(r=>built.has(r.k)).reduce((a,r)=>a+r.c,0);document.getElementById('tally').textContent='$'+sum.toFixed(1)+'M of $2.0M a year';
+    if(built.size===6){document.getElementById('tally').textContent='One club: $2.0M a year';document.getElementById('cdone').hidden=false}}});
+ov.addEventListener('pointerdown',e=>{if(e.target.closest('[data-hold]')){holding=true;e.preventDefault()}});
+window.addEventListener('pointerup',()=>holding=false);window.addEventListener('pointercancel',()=>holding=false);
+cv.addEventListener('pointerdown',e=>{if(scene==='a1'||scene==='a3'){e.preventDefault();jump()}});
+function skip(){const i=ORDER.indexOf(scene);go(ORDER[Math.min(ORDER.length-1,i+1)])}
+function toggleMute(){muted=!muted;if(MG)MG.gain.value=muted?0:.5;document.getElementById('mute').textContent='Sound: '+(muted?'off':'on')}
+function fullscreen(){try{if(document.fullscreenElement)document.exitFullscreen();else{const p=wrap.requestFullscreen&&wrap.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+document.getElementById('skip').addEventListener('click',skip);
+document.getElementById('mute').addEventListener('click',toggleMute);
+document.getElementById('fs').addEventListener('click',fullscreen);
+window.addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','KeyW'].includes(e.code)){if(scene==='a1'||scene==='a3'){e.preventDefault();jump()}else if(scene==='a2b'){e.preventDefault();holding=true}}
+  else if(e.code==='KeyN')skip();else if(e.code==='KeyM')toggleMute();else if(e.code==='KeyF')fullscreen()});
+window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')holding=false});
+
+/* ---------- loop ---------- */
+function frame(ts){const dt=Math.min(.05,last?(ts-last)/1000:0);last=ts;t+=dt;
+  if(toastT>0){toastT-=dt;if(toastT<=0){const c=toastEl.querySelector('.tc');if(c)c.classList.add('off')}}
+  if((scene==='a1'||scene==='a3')&&R){updRun(dt);if(R)drawRun()}
+  else if(scene==='title'||scene==='a1i'){drawBG('night',t*70);scrim(true);person(960,GY,{top:C.rust,run:true,ph:t*9,skin:C.skin});person(890,GY,{top:C.org,puff:true,run:true,ph:t*9+1,s:.62,skin:C.skin2})}
+  else if(scene==='a1end'){drawBG('night',0);cx.fillStyle='rgba(15,13,21,.55)';cx.fillRect(0,0,W,H);scrim(true);drawRing()}
+  else if(scene==='a2i'){cx.fillStyle=C.cream;cx.fillRect(0,0,W,H);txt('1%',1000,470,'700 300px '+FO,'rgba(232,133,58,.9)','center')}
+  else if(scene==='a2b'){if(holding&&f2<1)f2=Math.min(1,f2+dt/2.6);drawBudget(dt);
+    if(f2>=1&&!budDone){budDone=true;holding=false;const b=document.getElementById('bctl');if(b)b.innerHTML='<p class="t" style="text-align:center;background:var(--cream);padding:.2em .6em;border-radius:.4em"><b>Stop there.</b> The military keeps 99% ($830.6B). Clubs get $8.4B.</p><button class="btn" data-go="a2c">Build one club</button>'}}
+  else if(scene==='a2c')drawClub();
+  else if(scene==='a2m'){mathT+=dt;drawMath(dt)}
+  else if(scene==='a3i'){drawBG('day',t*70);scrim(false);person(960,GY,{top:C.org,puff:true,run:true,ph:t*9,skin:C.skin2})}
+  else if(scene==='end'){drawBG('day',900);scrim(false);person(930,GY,{top:C.org,puff:true,wave2:true,skin:C.skin2});person(1010,GY,{top:C.rust,wave:true,ph:t*5,skin:C.skin})}
+  requestAnimationFrame(frame)}
+function scrim(dark){const g=cx.createLinearGradient(0,0,W*.62,0);const c=dark?'15,13,21':'243,238,228';g.addColorStop(0,`rgba(${c},.94)`);g.addColorStop(.75,`rgba(${c},.82)`);g.addColorStop(1,`rgba(${c},0)`);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+function drawRing(){
+  const X=950,Y=370,Rr=160,names=['Poverty','Survival crime','Arrest + jail','Family split','Out, worse off'];
+  cx.strokeStyle=C.slate;cx.lineWidth=6;cx.beginPath();cx.arc(X,Y,Rr,0,7);cx.stroke();
+  const a=t*1.1;cx.strokeStyle=C.org;cx.beginPath();cx.arc(X,Y,Rr,a-.9-Math.PI/2,a-Math.PI/2);cx.stroke();
+  names.forEach((n,i)=>{const an=-Math.PI/2+i*Math.PI*2/5,x=X+Math.cos(an)*Rr,y=Y+Math.sin(an)*Rr;cx.fillStyle=C.ink;circle(x,y,20);cx.fillStyle=C.org;circle(x,y,14);txt(String(i+1),x,y+6,'700 17px '+FO,C.ink,'center');
+    const lx=X+Math.cos(an)*(Rr+56),ly=Y+Math.sin(an)*(Rr+44)+6;txt(n.toUpperCase(),lx,ly,'600 20px '+FO,C.cream,'center')});
+  const da=a-Math.PI/2;person(X+Math.cos(da)*Rr,Y+Math.sin(da)*Rr+30,{top:C.org,puff:true,s:.45,run:true,ph:t*9,skin:C.skin2});
+  txt('the cycle',X,Y+8,'700 40px '+FO,C.cream,'center');txt('passes to the next generation',X,Y+40,'400 18px Public Sans, Arial, sans-serif',C.mute,'center')}
+go('title');requestAnimationFrame(frame);
+}
+</script>
+</body></html>
